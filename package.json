@@ -1,14 +1,16 @@
 {
-  "name": "content-disposition",
-  "version": "2.0.1",
-  "description": "Create and parse Content-Disposition header",
+  "name": "content-type",
+  "version": "2.1.0",
+  "description": "Create and parse HTTP Content-Type header",
   "keywords": [
-    "content-disposition",
+    "content-type",
     "http",
-    "rfc6266",
-    "res"
+    "req",
+    "res",
+    "rfc7231",
+    "rfc9110"
   ],
-  "repository": "jshttp/content-disposition",
+  "repository": "jshttp/content-type",
   "funding": {
     "type": "opencollective",
     "url": "https://opencollective.com/express"
@@ -18,24 +20,22 @@
   "type": "commonjs",
   "exports": "./dist/index.js",
   "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "typings": "./dist/index.d.ts",
   "files": [
     "dist/"
   ],
   "scripts": {
     "bench": "vitest bench",
     "build": "ts-scripts build",
-    "demo": "node demo/server.js",
     "format": "ts-scripts format",
-    "lint": "ts-scripts lint",
     "prepare": "ts-scripts install && npm run build",
     "specs": "ts-scripts specs",
     "test": "ts-scripts test"
   },
   "devDependencies": {
     "@borderless/ts-scripts": "^0.15.0",
-    "@vitest/coverage-v8": "^3.2.4",
-    "typescript": "^5.9.3",
+    "@vitest/coverage-v8": "^3.0.5",
+    "typescript": "^5.7.3",
     "vitest": "^3.2.4"
   },
   "engines": {
