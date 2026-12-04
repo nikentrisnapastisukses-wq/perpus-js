@@ -1,37 +1,28 @@
-'use strict';
+require('dotenv').config();   // harus paling awal
+const path = require('path');
+const express = require('express');
 
-const net = require('net');
-const EventEmitter = require('events').EventEmitter;
+const app = express();
 
-const Connection = require('./connection');
-const ConnectionConfig = require('./connection_config');
+app.use(express.json());                                   // membaca body JSON
+app.use(express.static(path.join(__dirname, 'public')));   // menyajikan frontend
 
-// TODO: inherit Server from net.Server
-class Server extends EventEmitter {
-  constructor() {
-    super();
-    this.connections = [];
-    this._server = net.createServer(this._handleConnection.bind(this));
-  }
+app.use('/api/buku', require('./src/routes/buku'));
+app.use('/api/anggota', require('./src/routes/anggota'));
+app.use('/api/peminjaman', require('./src/routes/peminjaman'));
 
-  _handleConnection(socket) {
-    const connectionConfig = new ConnectionConfig({
-      stream: socket,
-      isServer: true,
-    });
-    const connection = new Connection({ config: connectionConfig });
-    this.emit('connection', connection);
-  }
+// endpoint API yang tidak dikenal
+app.use('/api', (req, res) => {
+  res.status(404).json({ errors: ['Endpoint tidak ditemukan.'] });
+});
 
-  listen(port) {
-    this._port = port;
-    this._server.listen.apply(this._server, arguments);
-    return this;
-  }
+// penanganan error terpusat
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ errors: ['Terjadi kesalahan pada server.'] });
+});
 
-  close(cb) {
-    this._server.close(cb);
-  }
-}
-
-module.exports = Server;
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Server berjalan di http://localhost:${PORT}`);
+});
