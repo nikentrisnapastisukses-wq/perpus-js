@@ -1,286 +1,392 @@
-# long.js
+<h1 align="center">lru.min</h1>
+<div align="center">
 
-A Long class for representing a 64 bit two's-complement integer value derived from the [Closure Library](https://github.com/google/closure-library)
-for stand-alone use and extended with unsigned support.
+[![NPM Version](https://img.shields.io/npm/v/lru.min.svg?label=&color=70a1ff&logo=npm&logoColor=white)](https://www.npmjs.com/package/lru.min)
+[![NPM Downloads](https://img.shields.io/npm/dm/lru.min.svg?label=&logo=npm&logoColor=white&color=45aaf2)](https://www.npmjs.com/package/lru.min)
+[![Coverage](https://img.shields.io/codecov/c/github/wellwelwel/lru.min?label=&logo=codecov&logoColor=white&color=98cc00)](https://app.codecov.io/gh/wellwelwel/lru.min)<br />
+[![GitHub Workflow Status (Node.js)](https://img.shields.io/github/actions/workflow/status/wellwelwel/lru.min/ci_node.yml?event=push&label=&branch=main&logo=nodedotjs&logoColor=535c68&color=badc58)](https://github.com/wellwelwel/lru.min/actions/workflows/ci_node.yml?query=branch%3Amain)
+[![GitHub Workflow Status (Bun)](https://img.shields.io/github/actions/workflow/status/wellwelwel/lru.min/ci_bun.yml?event=push&label=&branch=main&logo=bun&logoColor=ffffff&color=f368e0)](https://github.com/wellwelwel/lru.min/actions/workflows/ci_bun.yml?query=branch%3Amain)
+[![GitHub Workflow Status (Deno)](https://img.shields.io/github/actions/workflow/status/wellwelwel/lru.min/ci_deno.yml?event=push&label=&branch=main&logo=deno&logoColor=ffffff&color=079992)](https://github.com/wellwelwel/lru.min/actions/workflows/ci_deno.yml?query=branch%3Amain)
 
-[![Build Status](https://img.shields.io/github/actions/workflow/status/dcodeIO/long.js/test.yml?branch=main&label=test&logo=github)](https://github.com/dcodeIO/long.js/actions/workflows/test.yml) [![Publish Status](https://img.shields.io/github/actions/workflow/status/dcodeIO/long.js/publish.yml?branch=main&label=publish&logo=github)](https://github.com/dcodeIO/long.js/actions/workflows/publish.yml) [![npm](https://img.shields.io/npm/v/long.svg?label=npm&color=007acc&logo=npm)](https://www.npmjs.com/package/long)
+🔥 An extremely fast, efficient, and lightweight <strong><a href="https://en.m.wikipedia.org/wiki/Cache_replacement_policies#Least_Recently_Used_.28LRU.29">LRU</a> Cache</strong> for <strong>JavaScript</strong> (<strong>Browser</strong> compatible).
 
-## Background
+</div>
 
-As of [ECMA-262 5th Edition](http://ecma262-5.com/ELS5_HTML.htm#Section_8.5), "all the positive and negative integers
-whose magnitude is no greater than 2<sup>53</sup> are representable in the Number type", which is "representing the
-doubleprecision 64-bit format IEEE 754 values as specified in the IEEE Standard for Binary Floating-Point Arithmetic".
-The [maximum safe integer](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/MAX_SAFE_INTEGER)
-in JavaScript is 2<sup>53</sup>-1.
+## Why another LRU?
 
-Example: 2<sup>64</sup>-1 is 1844674407370955**1615** but in JavaScript it evaluates to 1844674407370955**2000**.
+- 🎖️ **lru.min** is fully compatible with both **Node.js** _(8+)_, **Bun**, **Deno** and, browser environments. All of this, while maintaining the same high performance [_(and a little more)_](https://github.com/wellwelwel/lru.min?tab=readme-ov-file#performance) as the most popular **LRU** packages.
 
-Furthermore, bitwise operators in JavaScript "deal only with integers in the range −2<sup>31</sup> through
-2<sup>31</sup>−1, inclusive, or in the range 0 through 2<sup>32</sup>−1, inclusive. These operators accept any value of
-the Number type but first convert each such value to one of 2<sup>32</sup> integer values."
+---
 
-In some use cases, however, it is required to be able to reliably work with and perform bitwise operations on the full
-64 bits. This is where long.js comes into play.
+## Install
+
+```bash
+# Node.js
+npm i lru.min
+```
+
+```bash
+# Bun
+bun add lru.min
+```
+
+```bash
+# Deno
+deno add npm:lru.min
+```
+
+---
 
 ## Usage
 
-The package exports an ECMAScript module with an UMD fallback.
-
-```
-$> npm install long
-```
+### Quickstart
 
 ```js
-import Long from "long";
+import { createLRU } from 'lru.min';
 
-var value = new Long(0xFFFFFFFF, 0x7FFFFFFF);
-console.log(value.toString());
-...
+const max = 2;
+const onEviction = (key, value) => {
+  console.log(`Key "${key}" with value "${value}" has been evicted.`);
+};
+
+const LRU = createLRU({
+  max,
+  onEviction,
+});
+
+LRU.set('A', 'My Value');
+LRU.set('B', 'Other Value');
+LRU.set('C', 'Another Value');
+
+// => Key "A" with value "My Value" has been evicted.
+
+LRU.has('B');
+LRU.get('B');
+LRU.delete('B');
+
+// => Key "B" with value "Other Value" has been evicted.
+
+LRU.peek('C');
+
+LRU.clear(); // ← recommended | LRU.evict(max) → (slower alternative)
+
+// => Key "C" with value "Another Value" has been evicted.
+
+LRU.set('D', "You're amazing 💛");
+
+LRU.size; // 1
+LRU.max; // 2
+LRU.available; // 1
+
+LRU.resize(10);
+
+LRU.size; // 1
+LRU.max; // 10
+LRU.available; // 9
 ```
 
-Note that mixing ESM and CommonJS is not recommended as it yields different classes, albeit with the same functionality.
+> For _up-to-date_ documentation, always follow the [**README.md**](https://github.com/wellwelwel/lru.min?tab=readme-ov-file#readme) in the **GitHub** repository.
 
-### Usage with a CDN
+### Import
 
-- From GitHub via [jsDelivr](https://www.jsdelivr.com):<br />
-  `https://cdn.jsdelivr.net/gh/dcodeIO/long.js@TAG/index.js` (ESM)
-- From npm via [jsDelivr](https://www.jsdelivr.com):<br />
-  `https://cdn.jsdelivr.net/npm/long@VERSION/index.js` (ESM)<br />
-  `https://cdn.jsdelivr.net/npm/long@VERSION/umd/index.js` (UMD)
-- From npm via [unpkg](https://unpkg.com):<br />
-  `https://unpkg.com/long@VERSION/index.js` (ESM)<br />
-  `https://unpkg.com/long@VERSION/umd/index.js` (UMD)
+#### ES Modules
 
-Replace `TAG` respectively `VERSION` with a [specific version](https://github.com/dcodeIO/long.js/releases) or omit it (not recommended in production) to use main/latest.
-
-## API
-
-### Constructor
-
-- new **Long**(low: `number`, high?: `number`, unsigned?: `boolean`)<br />
-  Constructs a 64 bit two's-complement integer, given its low and high 32 bit values as _signed_ integers. See the from\* functions below for more convenient ways of constructing Longs.
-
-### Fields
-
-- Long#**low**: `number`<br />
-  The low 32 bits as a signed value.
-
-- Long#**high**: `number`<br />
-  The high 32 bits as a signed value.
-
-- Long#**unsigned**: `boolean`<br />
-  Whether unsigned or not.
-
-### Constants
-
-- Long.**ZERO**: `Long`<br />
-  Signed zero.
-
-- Long.**ONE**: `Long`<br />
-  Signed one.
-
-- Long.**NEG_ONE**: `Long`<br />
-  Signed negative one.
-
-- Long.**UZERO**: `Long`<br />
-  Unsigned zero.
-
-- Long.**UONE**: `Long`<br />
-  Unsigned one.
-
-- Long.**MAX_VALUE**: `Long`<br />
-  Maximum signed value.
-
-- Long.**MIN_VALUE**: `Long`<br />
-  Minimum signed value.
-
-- Long.**MAX_UNSIGNED_VALUE**: `Long`<br />
-  Maximum unsigned value.
-
-### Utility
-
-- type **LongLike**: `Long | number | bigint | string`<br />
-  Any value or object that either is or can be converted to a Long.
-
-- Long.**isLong**(obj: `any`): `boolean`<br />
-  Tests if the specified object is a Long.
-
-- Long.**fromBits**(lowBits: `number`, highBits: `number`, unsigned?: `boolean`): `Long`<br />
-  Returns a Long representing the 64 bit integer that comes by concatenating the given low and high bits. Each is assumed to use 32 bits.
-
-- Long.**fromBytes**(bytes: `number[]`, unsigned?: `boolean`, le?: `boolean`): `Long`<br />
-  Creates a Long from its byte representation.
-
-- Long.**fromBytesLE**(bytes: `number[]`, unsigned?: `boolean`): `Long`<br />
-  Creates a Long from its little endian byte representation.
-
-- Long.**fromBytesBE**(bytes: `number[]`, unsigned?: `boolean`): `Long`<br />
-  Creates a Long from its big endian byte representation.
-
-- Long.**fromInt**(value: `number`, unsigned?: `boolean`): `Long`<br />
-  Returns a Long representing the given 32 bit integer value.
-
-- Long.**fromNumber**(value: `number`, unsigned?: `boolean`): `Long`<br />
-  Returns a Long representing the given value, provided that it is a finite number. Otherwise, zero is returned.
-
-- Long.**fromBigInt**(value: `bigint`, unsigned?: `boolean`): `Long`<br />
-  Returns a Long representing the given big integer.
-
-- Long.**fromString**(str: `string`, unsigned?: `boolean`, radix?: `number`)<br />
-  Long.**fromString**(str: `string`, radix: `number`)<br />
-  Returns a Long representation of the given string, written using the specified radix.
-
-- Long.**fromValue**(val: `LongLike`, unsigned?: `boolean`): `Long`<br />
-  Converts the specified value to a Long using the appropriate from\* function for its type.
-
-### Methods
-
-- Long#**add**(addend: `LongLike`): `Long`<br />
-  Returns the sum of this and the specified Long.
-
-- Long#**and**(other: `LongLike`): `Long`<br />
-  Returns the bitwise AND of this Long and the specified.
-
-- Long#**compare**/**comp**(other: `LongLike`): `number`<br />
-  Compares this Long's value with the specified's. Returns `0` if they are the same, `1` if the this is greater and `-1` if the given one is greater.
-
-- Long#**divide**/**div**(divisor: `LongLike`): `Long`<br />
-  Returns this Long divided by the specified.
-
-- Long#**equals**/**eq**(other: `LongLike`): `boolean`<br />
-  Tests if this Long's value equals the specified's.
-
-- Long#**getHighBits**(): `number`<br />
-  Gets the high 32 bits as a signed integer.
-
-- Long#**getHighBitsUnsigned**(): `number`<br />
-  Gets the high 32 bits as an unsigned integer.
-
-- Long#**getLowBits**(): `number`<br />
-  Gets the low 32 bits as a signed integer.
-
-- Long#**getLowBitsUnsigned**(): `number`<br />
-  Gets the low 32 bits as an unsigned integer.
-
-- Long#**getNumBitsAbs**(): `number`<br />
-  Gets the number of bits needed to represent the absolute value of this Long.
-
-- Long#**greaterThan**/**gt**(other: `LongLike`): `boolean`<br />
-  Tests if this Long's value is greater than the specified's.
-
-- Long#**greaterThanOrEqual**/**gte**/**ge**(other: `LongLike`): `boolean`<br />
-  Tests if this Long's value is greater than or equal the specified's.
-
-- Long#**isEven**(): `boolean`<br />
-  Tests if this Long's value is even.
-
-- Long#**isNegative**(): `boolean`<br />
-  Tests if this Long's value is negative.
-
-- Long#**isOdd**(): `boolean`<br />
-  Tests if this Long's value is odd.
-
-- Long#**isPositive**(): `boolean`<br />
-  Tests if this Long's value is positive or zero.
-
-- Long#**isSafeInteger**(): `boolean`<br />
-  Tests if this Long can be safely represented as a JavaScript number.
-
-- Long#**isZero**/**eqz**(): `boolean`<br />
-  Tests if this Long's value equals zero.
-
-- Long#**lessThan**/**lt**(other: `LongLike`): `boolean`<br />
-  Tests if this Long's value is less than the specified's.
-
-- Long#**lessThanOrEqual**/**lte**/**le**(other: `LongLike`): `boolean`<br />
-  Tests if this Long's value is less than or equal the specified's.
-
-- Long#**modulo**/**mod**/**rem**(divisor: `LongLike`): `Long`<br />
-  Returns this Long modulo the specified.
-
-- Long#**multiply**/**mul**(multiplier: `LongLike`): `Long`<br />
-  Returns the product of this and the specified Long.
-
-- Long#**negate**/**neg**(): `Long`<br />
-  Negates this Long's value.
-
-- Long#**not**(): `Long`<br />
-  Returns the bitwise NOT of this Long.
-
-- Long#**countLeadingZeros**/**clz**(): `number`<br />
-  Returns count leading zeros of this Long.
-
-- Long#**countTrailingZeros**/**ctz**(): `number`<br />
-  Returns count trailing zeros of this Long.
-
-- Long#**notEquals**/**neq**/**ne**(other: `LongLike`): `boolean`<br />
-  Tests if this Long's value differs from the specified's.
-
-- Long#**or**(other: `LongLike`): `Long`<br />
-  Returns the bitwise OR of this Long and the specified.
-
-- Long#**shiftLeft**/**shl**(numBits: `Long | number`): `Long`<br />
-  Returns this Long with bits shifted to the left by the given amount.
-
-- Long#**shiftRight**/**shr**(numBits: `Long | number`): `Long`<br />
-  Returns this Long with bits arithmetically shifted to the right by the given amount.
-
-- Long#**shiftRightUnsigned**/**shru**/**shr_u**(numBits: `Long | number`): `Long`<br />
-  Returns this Long with bits logically shifted to the right by the given amount.
-
-- Long#**rotateLeft**/**rotl**(numBits: `Long | number`): `Long`<br />
-  Returns this Long with bits rotated to the left by the given amount.
-
-- Long#**rotateRight**/**rotr**(numBits: `Long | number`): `Long`<br />
-  Returns this Long with bits rotated to the right by the given amount.
-
-- Long#**subtract**/**sub**(subtrahend: `LongLike`): `Long`<br />
-  Returns the difference of this and the specified Long.
-
-- Long#**toBytes**(le?: `boolean`): `number[]`<br />
-  Converts this Long to its byte representation.
-
-- Long#**toBytesLE**(): `number[]`<br />
-  Converts this Long to its little endian byte representation.
-
-- Long#**toBytesBE**(): `number[]`<br />
-  Converts this Long to its big endian byte representation.
-
-- Long#**toInt**(): `number`<br />
-  Converts the Long to a 32 bit integer, assuming it is a 32 bit integer.
-
-- Long#**toNumber**(): `number`<br />
-  Converts the Long to a the nearest floating-point representation of this value (double, 53 bit mantissa).
-
-- Long#**toBigInt**(): `bigint`<br />
-  Converts the Long to its big integer representation.
-
-- Long#**toSigned**(): `Long`<br />
-  Converts this Long to signed.
-
-- Long#**toString**(radix?: `number`): `string`<br />
-  Converts the Long to a string written in the specified radix.
-
-- Long#**toUnsigned**(): `Long`<br />
-  Converts this Long to unsigned.
-
-- Long#**xor**(other: `Long | number | string`): `Long`<br />
-  Returns the bitwise XOR of this Long and the given one.
-
-## WebAssembly support
-
-[WebAssembly](http://webassembly.org) supports 64-bit integer arithmetic out of the box, hence a [tiny WebAssembly module](./wasm.wat) is used to compute operations like multiplication, division and remainder more efficiently (slow operations like division are around twice as fast), falling back to floating point based computations in JavaScript where WebAssembly is not yet supported, e.g., in older versions of node.
-
-## Building
-
-Building the UMD fallback:
-
-```
-$> npm run build
+```js
+import { createLRU } from 'lru.min';
 ```
 
-Running the [tests](./tests):
+#### CommonJS
 
+```js
+const { createLRU } = require('lru.min');
 ```
-$> npm test
+
+#### Browser
+
+> Requires **ES6**.
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/lru.min@1.x.x/browser/lru.min.js"></script>
 ```
+
+- You can use tools such as [**Babel**](https://github.com/babel/babel) to increase the compatibility rate.
+
+### Create a new LRU Cache
+
+> Set maximum size when creating **LRU**.
+
+```ts
+const LRU = createLRU({ max: 150_000 });
+```
+
+Also, you can set a callback for every deletion/eviction:
+
+```ts
+const LRU = createLRU({
+  max: 150_000,
+  onEviction: (key, value) => {
+    // do something
+  },
+});
+```
+
+### Set a cache
+
+Adds a key-value pair to the cache. Updates the value if the key already exists
+
+```ts
+LRU.set('key', 'value');
+```
+
+> `undefined` keys will simply be ignored.
+
+- Complexity: **O(1)**.
+
+### Get a cache
+
+Retrieves the value for a given key and moves the key to the most recent position.
+
+```ts
+LRU.get('key');
+```
+
+- Complexity: **O(1)**.
+
+### Peek a cache
+
+Retrieves the value for a given key without changing its position.
+
+```ts
+LRU.peek('key');
+```
+
+- Complexity: **O(1)**.
+
+### Check if a key exists
+
+```ts
+LRU.has('key');
+```
+
+- Complexity: **O(1)**.
+
+### Delete a cache
+
+```ts
+LRU.delete('key');
+```
+
+- Complexity: **O(1)**.
+
+### Evict from the oldest cache
+
+Evicts the specified number of the oldest items from the cache.
+
+```ts
+LRU.evict(1000);
+```
+
+- Complexity: **O(key)** — even if passed a number greater than the number of items, only existing items will be evicted.
+
+> [!TIP]
+>
+> - Methods that perform eviction(s) when maximum size is reached: `set` and `resize`.
+> - Methods that always perform eviction(s): `delete`, `clear`, and `evict` itself.
+
+### Resize the cache
+
+Resizes the cache to a new maximum size, evicting items if necessary.
+
+```ts
+LRU.resize(50_000);
+```
+
+- Complexity:
+  - Increasing: **O(newMax - max)**.
+  - Downsizing: **O(n)**.
+
+### Clear the cache
+
+Clears and disposes (if used) all key-value pairs from the cache.
+
+```ts
+LRU.clear();
+```
+
+- Complexity:
+  - Without `onEviction`: **O(1)**.
+  - Using `onEviction`: **O(entries)**.
+
+### Debugging
+
+#### Get the max size of the cache
+
+```ts
+LRU.max;
+```
+
+- Complexity: **O(1)**.
+
+#### Get the current size of the cache
+
+```ts
+LRU.size;
+```
+
+- Complexity: **O(1)**.
+
+#### Get the available slots in the cache
+
+```ts
+LRU.available;
+```
+
+- Complexity: **O(1)**.
+
+### Iterating the cache
+
+#### Get all keys
+
+Iterates over all keys in the cache, from most recent to least recent.
+
+```ts
+const keys = [...LRU.keys()];
+```
+
+- Complexity: **O(keys)**.
+
+#### Get all values
+
+Iterates over all values in the cache, from most recent to least recent.
+
+```ts
+const values = [...LRU.values()];
+```
+
+- Complexity: **O(values)**.
+
+#### Get all entries
+
+Iterates over `[key, value]` pairs in the cache, from most recent to least recent.
+
+```ts
+const entries = [...LRU.entries()];
+```
+
+- Complexity: **O(entries)**.
+
+#### Run a callback for each entry
+
+Iterates over each value-key pair in the cache, from most recent to least recent.
+
+```ts
+LRU.forEach((value, key) => {
+  // do something
+});
+```
+
+- Complexity: **O(entries)**.
+
+---
+
+> [!NOTE]
+>
+> - We use `O(keys)`, `O(values)`, `O(entries)`, and `O(newMax - max)` to explicitly indicate what is being iterated over. In traditional complexity notation, this would be represented as `O(n)`.
+
+---
+
+### TypeScript
+
+You can set types for both keys and values. For example:
+
+```ts
+import { createLRU } from 'lru.min';
+
+type Key = number;
+
+type Value = {
+  name: string;
+};
+
+const LRU = createLRU<Key, Value>({ max: 1000 });
+
+LRU.set(1, { name: 'Peter' });
+LRU.set(2, { name: 'Mary' });
+```
+
+Also:
+
+```ts
+import { createLRU, type CacheOptions } from 'lru.min';
+
+type Key = number;
+
+type Value = {
+  name: string;
+};
+
+const options: CacheOptions<Key, Value> = {
+  max: 10,
+  onEviction(key, value) {
+    console.log(key, value);
+  },
+};
+
+// No need to repeat the type params
+const LRU = createLRU(options);
+
+LRU.set(1, { name: 'Peter' });
+LRU.set(2, { name: 'Mary' });
+```
+
+---
+
+### Performance
+
+The benchmark is performed by comparing `1,000,000` runs through a maximum cache limit of `100,000`, getting `333,333` caches and deleting `200,000` keys 10 consecutive times, clearing the cache every run.
+
+> - [**lru-cache**](https://github.com/isaacs/node-lru-cache) `v11.0.0`
+
+```sh
+# Time:
+  lru.min:    240.45ms
+  lru-cache:  258.32ms
+
+# CPU:
+  lru.min:    275558.30µs
+  lru-cache:  306858.30µs
+```
+
+- See detailed results and how the tests are run and compared in the [**benchmark**](https://github.com/wellwelwel/lru.min/tree/main/benchmark) directory.
+
+---
+
+## Security Policy
+
+[![GitHub Workflow Status (with event)](https://img.shields.io/github/actions/workflow/status/wellwelwel/lru.min/ci_codeql.yml?event=push&label=&branch=main&logo=github&logoColor=white&color=f368e0)](https://github.com/wellwelwel/lru.min/actions/workflows/ci_codeql.yml?query=branch%3Amain)
+
+Please check the [**SECURITY.md**](https://github.com/wellwelwel/lru.min/blob/main/SECURITY.md).
+
+---
+
+## Contributing
+
+See the [**Contributing Guide**](https://github.com/wellwelwel/lru.min/blob/main/CONTRIBUTING.md) and please follow our [**Code of Conduct**](https://github.com/wellwelwel/lru.min/blob/main/CODE_OF_CONDUCT.md) 🚀
+
+---
+
+## Acknowledgements
+
+- [![Contributors](https://img.shields.io/github/contributors/wellwelwel/lru.min?label=Contributors)](https://github.com/wellwelwel/lru.min/graphs/contributors)
+- **lru.min** is inspired by [**lru-cache**](https://github.com/isaacs/node-lru-cache) architecture and [**quick-lru**](https://github.com/sindresorhus/quick-lru) usage, simplifying and improving their concepts for enhanced performance and compatibility.
+
+> [!IMPORTANT]
+>
+> No [**lru-cache**](https://github.com/isaacs/node-lru-cache) or [**quick-lru**](https://github.com/sindresorhus/quick-lru) code is used in **lru.min**. For more comprehensive features such as **TTL** support, consider using and supporting them 🤝
+
+---
+
+## License
+
+**lru.min** is under the [**MIT License**](https://github.com/wellwelwel/lru.min/blob/main/LICENSE).<br />
+Copyright © 2024-present [Weslley Araújo](https://github.com/wellwelwel) and **lru.min** [contributors](https://github.com/wellwelwel/lru.min/graphs/contributors).
