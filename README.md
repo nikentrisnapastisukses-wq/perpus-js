@@ -1,94 +1,109 @@
-# media-typer
+# mime-db
 
-[![NPM Version][npm-image]][npm-url]
-[![NPM Downloads][downloads-image]][downloads-url]
-[![Node.js Version][node-version-image]][node-version-url]
+[![NPM Version][npm-version-image]][npm-url]
+[![NPM Downloads][npm-downloads-image]][npm-url]
+[![Node.js Version][node-image]][node-url]
 [![Build Status][ci-image]][ci-url]
-[![Test Coverage][coveralls-image]][coveralls-url]
+[![Coverage Status][coveralls-image]][coveralls-url]
 
-Simple RFC 6838 media type parser.
+This is a large database of mime types and information about them.
+It consists of a single, public JSON file and does not include any logic,
+allowing it to remain as un-opinionated as possible with an API.
+It aggregates data from the following sources:
 
-This module will parse a given media type into its component parts, like type,
-subtype, and suffix. A formatter is also provided to put them back together and
-the two can be combined to normalize media types into a canonical form.
-
-If you are looking to parse the string that represents a media type and its
-parameters in HTTP (for example, the `Content-Type` header), use the
-[content-type module](https://www.npmjs.com/package/content-type).
+- https://www.iana.org/assignments/media-types/media-types.xhtml
+- https://svn.apache.org/repos/asf/httpd/httpd/trunk/docs/conf/mime.types
+- https://hg.nginx.org/nginx/raw-file/default/conf/mime.types
 
 ## Installation
 
-This is a [Node.js](https://nodejs.org/en/) module available through the
-[npm registry](https://www.npmjs.com/). Installation is done using the
-[`npm install` command](https://docs.npmjs.com/getting-started/installing-npm-packages-locally):
-
-```sh
-$ npm install media-typer
+```bash
+npm install mime-db
 ```
 
-## API
+### Database Download
 
-<!-- eslint-disable no-unused-vars -->
+If you intend to use this in a web browser, you can conveniently access the JSON file via [jsDelivr](https://www.jsdelivr.com/), a popular CDN (Content Delivery Network). To ensure stability and compatibility, it is advisable to specify [a release tag](https://github.com/jshttp/mime-db/tags) instead of using the 'master' branch. This is because the JSON file's format might change in future updates, and relying on a specific release tag will prevent potential issues arising from these changes.
+
+```
+https://cdn.jsdelivr.net/gh/jshttp/mime-db@master/db.json
+```
+
+## Usage
 
 ```js
-var typer = require('media-typer')
+var db = require('mime-db')
+
+// grab data on .js files
+var data = db['application/javascript']
 ```
 
-### typer.parse(string)
+## Data Structure
 
-<!-- eslint-disable no-undef, no-unused-vars -->
+The JSON file is a map lookup for lowercased mime types.
+Each mime type has the following properties:
 
-```js
-var obj = typer.parse('image/svg+xml')
-```
+- `.source` - where the mime type is defined.
+    If not set, it's probably a custom media type.
+    - `apache` - [Apache common media types](https://svn.apache.org/repos/asf/httpd/httpd/trunk/docs/conf/mime.types)
+    - `iana` - [IANA-defined media types](https://www.iana.org/assignments/media-types/media-types.xhtml)
+    - `nginx` - [nginx media types](https://hg.nginx.org/nginx/raw-file/default/conf/mime.types)
+- `.extensions[]` - known extensions associated with this mime type.
+- `.compressible` - whether a file of this type can be gzipped.
+- `.charset` - the default charset associated with this type, if any.
 
-Parse a media type string. This will return an object with the following
-properties (examples are shown for the string `'image/svg+xml; charset=utf-8'`):
+If unknown, every property could be `undefined`.
 
- - `type`: The type of the media type (always lower case). Example: `'image'`
+## Note on MIME Type Data and Semver
 
- - `subtype`: The subtype of the media type (always lower case). Example: `'svg'`
+This package considers the programmatic api as the semver compatibility. This means the MIME type resolution is *not* considered
+in the semver bumps. This means that if you want to pin your `mime-db` data you will need to do it in your application. While
+this expectation was not set in docs until now, it is how the pacakge operated, so we do not feel this is a breaking change.
 
- - `suffix`: The suffix of the media type (always lower case). Example: `'xml'`
+## Contributing
 
-If the given type string is invalid, then a `TypeError` is thrown.
+The primary way to contribute to this database is by updating the data in
+one of the upstream sources. The database is updated from the upstreams
+periodically and will pull in any changes.
 
-### typer.format(obj)
+### Registering Media Types
 
-<!-- eslint-disable no-undef, no-unused-vars -->
+The best way to get new media types included in this library is to register
+them with the IANA. The community registration procedure is outlined in
+[RFC 6838 section 5](https://tools.ietf.org/html/rfc6838#section-5). Types
+registered with the IANA are automatically pulled into this library.
 
-```js
-var obj = typer.format({ type: 'image', subtype: 'svg', suffix: 'xml' })
-```
+### Direct Inclusion
 
-Format an object into a media type string. This will return a string of the
-mime type for the given object. For the properties of the object, see the
-documentation for `typer.parse(string)`.
+If that is not possible / feasible, they can be added directly here as a
+"custom" type. To do this, it is required to have a primary source that
+definitively lists the media type. If an extension is going to be listed as
+associated with this media type, the source must definitively link the
+media type and extension as well.
 
-If any of the given object values are invalid, then a `TypeError` is thrown.
+To edit the database, only make PRs against `src/custom-types.json` or
+`src/custom-suffix.json`.
 
-### typer.test(string)
+The `src/custom-types.json` file is a JSON object with the MIME type as the
+keys and the values being an object with the following keys:
 
-<!-- eslint-disable no-undef, no-unused-vars -->
+- `compressible` - leave out if you don't know, otherwise `true`/`false` to
+  indicate whether the data represented by the type is typically compressible.
+- `extensions` - include an array of file extensions that are associated with
+  the type.
+- `notes` - human-readable notes about the type, typically what the type is.
+- `sources` - include an array of URLs of where the MIME type and the associated
+  extensions are sourced from. This needs to be a [primary source](https://en.wikipedia.org/wiki/Primary_source);
+  links to type aggregating sites and Wikipedia are _not acceptable_.
 
-```js
-var valid = typer.test('image/svg+xml')
-```
+To update the build, run `npm run build`.
 
-Validate a media type string. This will return `true` if the string is a well-
-formatted media type, or `false` otherwise.
-
-## License
-
-[MIT](LICENSE)
-
-[ci-image]: https://img.shields.io/github/workflow/status/jshttp/media-typer/ci/master?label=ci
-[ci-url]: https://github.com/jshttp/media-typer/actions/workflows/ci.yml
-[npm-image]: https://img.shields.io/npm/v/media-typer.svg
-[npm-url]: https://npmjs.org/package/media-typer
-[node-version-image]: https://img.shields.io/node/v/media-typer.svg
-[node-version-url]: https://nodejs.org/en/
-[coveralls-image]: https://img.shields.io/coveralls/jshttp/media-typer/master.svg
-[coveralls-url]: https://coveralls.io/r/jshttp/media-typer?branch=master
-[downloads-image]: https://img.shields.io/npm/dm/media-typer.svg
-[downloads-url]: https://npmjs.org/package/media-typer
+[ci-image]: https://badgen.net/github/checks/jshttp/mime-db/master?label=ci
+[ci-url]: https://github.com/jshttp/mime-db/actions/workflows/ci.yml
+[coveralls-image]: https://badgen.net/coveralls/c/github/jshttp/mime-db/master
+[coveralls-url]: https://coveralls.io/r/jshttp/mime-db?branch=master
+[node-image]: https://badgen.net/npm/node/mime-db
+[node-url]: https://nodejs.org/en/download
+[npm-downloads-image]: https://badgen.net/npm/dm/mime-db
+[npm-url]: https://npmjs.org/package/mime-db
+[npm-version-image]: https://badgen.net/npm/v/mime-db
