@@ -1,47 +1,24 @@
 {
-  "name": "encodeurl",
-  "description": "Encode a URL to a percent-encoded form, excluding already-encoded sequences",
-  "version": "2.0.3",
-  "contributors": [
-    "Douglas Christopher Wilson <doug@somethingdoug.com>"
-  ],
+  "name": "escape-html",
+  "description": "Escape string for use in HTML",
+  "version": "1.0.3",
   "license": "MIT",
   "keywords": [
-    "encode",
-    "encodeurl",
-    "url"
+    "escape",
+    "html",
+    "utility"
   ],
-  "repository": "pillarjs/encodeurl",
-  "publishConfig": {
-    "tag": "latest-2.x"
-  },
-  "funding": {
-    "type": "opencollective",
-    "url": "https://opencollective.com/express"
-  },
+  "repository": "component/escape-html",
   "devDependencies": {
-    "eslint": "5.11.1",
-    "eslint-config-standard": "12.0.0",
-    "eslint-plugin-import": "2.14.0",
-    "eslint-plugin-node": "7.0.1",
-    "eslint-plugin-promise": "4.0.1",
-    "eslint-plugin-standard": "4.0.0",
-    "mocha": "~11.7.0",
-    "nyc": "~17.1.0"
+    "benchmark": "1.0.0",
+    "beautify-benchmark": "0.2.4"
   },
   "files": [
     "LICENSE",
-    "HISTORY.md",
-    "README.md",
+    "Readme.md",
     "index.js"
   ],
-  "engines": {
-    "node": ">= 0.8"
-  },
   "scripts": {
-    "lint": "eslint .",
-    "test": "mocha --check-leaks --reporter spec",
-    "test-ci": "nyc --reporter=lcov --reporter=text npm test",
-    "test-cov": "nyc --reporter=html --reporter=text npm test"
+    "bench": "node benchmark/index.js"
   }
 }
