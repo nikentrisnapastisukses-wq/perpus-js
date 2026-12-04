@@ -1,47 +1,52 @@
 {
-  "name": "accepts",
-  "description": "Higher-level content negotiation",
-  "version": "2.0.0",
-  "contributors": [
-    "Douglas Christopher Wilson <doug@somethingdoug.com>",
-    "Jonathan Ong <me@jongleberry.com> (http://jongleberry.com)"
-  ],
+  "name": "aws-ssl-profiles",
+  "version": "1.1.2",
+  "main": "lib/index.js",
+  "author": "https://github.com/wellwelwel",
+  "description": "AWS RDS SSL certificates bundles.",
   "license": "MIT",
-  "repository": "jshttp/accepts",
-  "dependencies": {
-    "mime-types": "^3.0.0",
-    "negotiator": "^1.0.0"
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mysqljs/aws-ssl-profiles"
+  },
+  "bugs": {
+    "url": "https://github.com/mysqljs/aws-ssl-profiles/issues"
   },
   "devDependencies": {
-    "deep-equal": "1.0.1",
-    "eslint": "7.32.0",
-    "eslint-config-standard": "14.1.1",
-    "eslint-plugin-import": "2.25.4",
-    "eslint-plugin-markdown": "2.2.1",
-    "eslint-plugin-node": "11.1.0",
-    "eslint-plugin-promise": "4.3.1",
-    "eslint-plugin-standard": "4.1.0",
-    "mocha": "9.2.0",
-    "nyc": "15.1.0"
+    "@biomejs/biome": "^1.8.3",
+    "@types/node": "^22.5.1",
+    "@types/x509.js": "^1.0.3",
+    "poku": "^2.5.0",
+    "prettier": "^3.3.3",
+    "tsx": "^4.19.0",
+    "typescript": "^5.5.4",
+    "x509.js": "^1.0.0"
   },
   "files": [
-    "LICENSE",
-    "HISTORY.md",
-    "index.js"
+    "lib"
   ],
   "engines": {
-    "node": ">= 0.6"
-  },
-  "scripts": {
-    "lint": "eslint .",
-    "test": "mocha --reporter spec --check-leaks --bail test/",
-    "test-ci": "nyc --reporter=lcov --reporter=text npm test",
-    "test-cov": "nyc --reporter=html --reporter=text npm test"
+    "node": ">= 6.0.0"
   },
   "keywords": [
-    "content",
-    "negotiation",
-    "accept",
-    "accepts"
-  ]
+    "mysql",
+    "mysql2",
+    "pg",
+    "postgres",
+    "aws",
+    "rds",
+    "ssl",
+    "certificates",
+    "ca",
+    "bundle"
+  ],
+  "scripts": {
+    "build": "npx tsc",
+    "postbuild": "cp src/index.d.ts lib/index.d.ts",
+    "lint": "npx @biomejs/biome lint && prettier --check .",
+    "lint:fix": "npx @biomejs/biome lint --write . && prettier --write .",
+    "pretest": "npm run build",
+    "test": "poku --parallel ./test",
+    "test:ci": "npm run lint && npm run test"
+  }
 }
