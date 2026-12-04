@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data Peminjaman</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand navbar-dark bg-primary mb-4">
+  <div class="container">
+    <a class="navbar-brand" href="index.html">Perpustakaan</a>
+    <div class="navbar-nav">
+      <a class="nav-link" href="index.html">Buku</a>
+      <a class="nav-link active" href="peminjaman.html">Peminjaman</a>
+    </div>
+  </div>
+</nav>
+
+<main class="container">
+  <div id="pesan"></div>
+  <h3 class="mb-3">Data Peminjaman</h3>
+
+  <form id="form-pinjam" class="card card-body mb-4">
+    <h6 class="mb-3">Catat Peminjaman Baru</h6>
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label">Anggota</label>
+        <select name="id_anggota" class="form-select" required></select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Buku</label>
+        <select name="id_buku" class="form-select" required></select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Tgl Pinjam</label>
+        <input type="date" name="tgl_pinjam" class="form-control" required>
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-success w-100">Pinjam</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="d-flex gap-2 align-items-center mb-2">
+    <label for="filter-status">Status:</label>
+    <select id="filter-status" class="form-select w-auto">
+      <option value="">Semua</option>
+      <option value="dipinjam">Dipinjam</option>
+      <option value="kembali">Kembali</option>
+    </select>
+  </div>
+
+  <table id="tabel-pinjam" class="table table-bordered table-striped">
+    <thead class="table-light">
+      <tr>
+        <th>ID</th><th>Anggota</th><th>Judul Buku</th><th>Tgl Pinjam</th>
+        <th>Tgl Kembali</th><th>Status</th><th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</main>
+
+<script src="js/api.js"></script>
+<script src="js/peminjaman.js"></script>
+</body>
+</html>
