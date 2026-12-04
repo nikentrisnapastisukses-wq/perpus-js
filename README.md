@@ -1,89 +1,71 @@
-# generate-function
+# get-intrinsic <sup>[![Version Badge][npm-version-svg]][package-url]</sup>
 
-Module that helps you write generated functions in Node
+[![github actions][actions-image]][actions-url]
+[![coverage][codecov-image]][codecov-url]
+[![dependency status][deps-svg]][deps-url]
+[![dev dependency status][dev-deps-svg]][dev-deps-url]
+[![License][license-image]][license-url]
+[![Downloads][downloads-image]][downloads-url]
 
-```
-npm install generate-function
-```
+[![npm badge][npm-badge-png]][package-url]
 
-[![build status](http://img.shields.io/travis/mafintosh/generate-function.svg?style=flat)](http://travis-ci.org/mafintosh/generate-function)
+Get and robustly cache all JS language-level intrinsics at first require time.
 
-## Disclamer
+See the syntax described [in the JS spec](https://tc39.es/ecma262/#sec-well-known-intrinsic-objects) for reference.
 
-Writing code that generates code is hard.
-You should only use this if you really, really, really need this for performance reasons (like schema validators / parsers etc).
+## Example
 
-## Usage
+```js
+var GetIntrinsic = require('get-intrinsic');
+var assert = require('assert');
 
-``` js
-const genfun = require('generate-function')
-const { d } = genfun.formats
+// static methods
+assert.equal(GetIntrinsic('%Math.pow%'), Math.pow);
+assert.equal(Math.pow(2, 3), 8);
+assert.equal(GetIntrinsic('%Math.pow%')(2, 3), 8);
+delete Math.pow;
+assert.equal(GetIntrinsic('%Math.pow%')(2, 3), 8);
 
-function addNumber (val) {
-  const gen = genfun()
+// instance methods
+var arr = [1];
+assert.equal(GetIntrinsic('%Array.prototype.push%'), Array.prototype.push);
+assert.deepEqual(arr, [1]);
 
-  gen(`
-    function add (n) {')
-      return n + ${d(val)}) // supports format strings to insert values
-    }
-  `)
+arr.push(2);
+assert.deepEqual(arr, [1, 2]);
 
-  return gen.toFunction() // will compile the function
-}
+GetIntrinsic('%Array.prototype.push%').call(arr, 3);
+assert.deepEqual(arr, [1, 2, 3]);
 
-const add2 = addNumber(2)
+delete Array.prototype.push;
+GetIntrinsic('%Array.prototype.push%').call(arr, 4);
+assert.deepEqual(arr, [1, 2, 3, 4]);
 
-console.log('1 + 2 =', add2(1))
-console.log(add2.toString()) // prints the generated function
-```
-
-If you need to close over variables in your generated function pass them to `toFunction(scope)`
-
-``` js
-function multiply (a, b) {
-  return a * b
-}
-
-function addAndMultiplyNumber (val) {
-  const gen = genfun()
-  
-  gen(`
-    function (n) {
-      if (typeof n !== 'number') {
-        throw new Error('argument should be a number')
-      }
-      const result = multiply(${d(val)}, n + ${d(val)})
-      return result
-    }
-  `)
-
-  // use gen.toString() if you want to see the generated source
-
-  return gen.toFunction({multiply})
-}
-
-const addAndMultiply2 = addAndMultiplyNumber(2)
-
-console.log(addAndMultiply2.toString())
-console.log('(3 + 2) * 2 =', addAndMultiply2(3))
+// missing features
+delete JSON.parse; // to simulate a real intrinsic that is missing in the environment
+assert.throws(() => GetIntrinsic('%JSON.parse%'));
+assert.equal(undefined, GetIntrinsic('%JSON.parse%', true));
 ```
 
-You can call `gen(src)` as many times as you want to append more source code to the function.
+## Tests
+Simply clone the repo, `npm install`, and run `npm test`
 
-## Variables
+## Security
 
-If you need a unique safe identifier for the scope of the generated function call `str = gen.sym('friendlyName')`.
-These are safe to use for variable names etc.
+Please email [@ljharb](https://github.com/ljharb) or see https://tidelift.com/security if you have a potential security vulnerability to report.
 
-## Object properties
-
-If you need to access an object property use the `str = gen.property('objectName', 'propertyName')`.
-
-This returns `'objectName.propertyName'` if `propertyName` is safe to use as a variable. Otherwise
-it returns `objectName[propertyNameAsString]`.
-
-If you only pass `gen.property('propertyName')` it will only return the `propertyName` part safely
-
-## License
-
-MIT
+[package-url]: https://npmjs.org/package/get-intrinsic
+[npm-version-svg]: https://versionbadg.es/ljharb/get-intrinsic.svg
+[deps-svg]: https://david-dm.org/ljharb/get-intrinsic.svg
+[deps-url]: https://david-dm.org/ljharb/get-intrinsic
+[dev-deps-svg]: https://david-dm.org/ljharb/get-intrinsic/dev-status.svg
+[dev-deps-url]: https://david-dm.org/ljharb/get-intrinsic#info=devDependencies
+[npm-badge-png]: https://nodei.co/npm/get-intrinsic.png?downloads=true&stars=true
+[license-image]: https://img.shields.io/npm/l/get-intrinsic.svg
+[license-url]: LICENSE
+[downloads-image]: https://img.shields.io/npm/dm/get-intrinsic.svg
+[downloads-url]: https://npm-stat.com/charts.html?package=get-intrinsic
+[codecov-image]: https://codecov.io/gh/ljharb/get-intrinsic/branch/main/graphs/badge.svg
+[codecov-url]: https://app.codecov.io/gh/ljharb/get-intrinsic/
+[actions-image]: https://img.shields.io/endpoint?url=https://github-actions-badge-u3jn4tfpocch.runkit.sh/ljharb/get-intrinsic
+[actions-url]: https://github.com/ljharb/get-intrinsic/actions
