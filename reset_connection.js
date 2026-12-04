@@ -1,32 +1,16 @@
 'use strict';
 
-const Command = require('./command');
-const Packets = require('../packets/index.js');
+const Packet = require('../packets/packet');
+const CommandCodes = require('../constants/commands');
 
-class ResetConnection extends Command {
-  constructor(callback) {
-    super();
-    this.onResult = callback;
-  }
+class ResetConnection {
+  constructor() {}
 
-  start(packet, connection) {
-    const req = new Packets.ResetConnection();
-    connection.writePacket(req.toPacket());
-    return ResetConnection.prototype.resetConnectionResponse;
-  }
-
-  resetConnectionResponse(packet, connection) {
-    const statusFlags = packet.okStatusFlags();
-    if (statusFlags !== undefined) {
-      connection.serverStatus = statusFlags;
-    }
-    if (connection._statements) {
-      connection._statements.clear();
-    }
-    if (this.onResult) {
-      process.nextTick(this.onResult.bind(this, null));
-    }
-    return null;
+  toPacket() {
+    const packet = new Packet(0, Buffer.alloc(5), 0, 5);
+    packet.offset = 4;
+    packet.writeInt8(CommandCodes.RESET_CONNECTION);
+    return packet;
   }
 }
 

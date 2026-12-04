@@ -1,17 +1,20 @@
 'use strict';
 
-const Command = require('./command');
-const Packets = require('../packets/index.js');
+const Packet = require('../packets/packet');
+const CommandCodes = require('../constants/commands');
 
-class CloseStatement extends Command {
+class CloseStatement {
   constructor(id) {
-    super();
     this.id = id;
   }
 
-  start(packet, connection) {
-    connection.writePacket(new Packets.CloseStatement(this.id).toPacket(1));
-    return null;
+  // note: no response sent back
+  toPacket() {
+    const packet = new Packet(0, Buffer.allocUnsafe(9), 0, 9);
+    packet.offset = 4;
+    packet.writeInt8(CommandCodes.STMT_CLOSE);
+    packet.writeInt32(this.id);
+    return packet;
   }
 }
 
