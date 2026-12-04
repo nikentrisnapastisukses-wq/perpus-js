@@ -1,104 +1,112 @@
-const tbody = document.querySelector('#tabel-pinjam tbody');
-const filter = document.getElementById('filter-status');
-const formPinjam = document.getElementById('form-pinjam');
+const express = require('express');
+const pool = require('../db');
 
-// Tanggal lokal hari ini dalam format YYYY-MM-DD
-function hariIni() {
-  const d = new Date();
-  const p = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
+const router = express.Router();
 
-// Mengisi dropdown anggota dan buku (hanya buku dengan stok > 0)
-async function muatPilihan() {
-  const [anggota, buku] = await Promise.all([api('/api/anggota'), api('/api/buku')]);
-  formPinjam.elements.id_anggota.innerHTML =
-    '<option value="">-- pilih anggota --</option>' +
-    anggota.map((a) => `<option value="${escapeHtml(a.id_anggota)}">
-      ${escapeHtml(a.id_anggota)} - ${escapeHtml(a.nama)}</option>`).join('');
-  formPinjam.elements.id_buku.innerHTML =
-    '<option value="">-- pilih buku --</option>' +
-    buku.filter((b) => b.stok > 0).map((b) => `<option value="${escapeHtml(b.id_buku)}">
-      ${escapeHtml(b.judul)} (stok ${b.stok})</option>`).join('');
-}
-
-function badgeStatus(p) {
-  if (p.status === 'kembali') return '<span class="badge bg-success">kembali</span>';
-  if (p.hari_terlambat > 0) {
-    return `<span class="badge bg-danger">terlambat ${p.hari_terlambat} hari</span>`;
+class GagalProses extends Error {
+  constructor(message, status = 409) {
+    super(message);
+    this.status = status;
   }
-  return '<span class="badge bg-warning text-dark">dipinjam</span>';
 }
 
-// READ
-async function muatPeminjaman() {
-  const data = await api('/api/peminjaman?status=' + encodeURIComponent(filter.value));
-  if (!data.length) {
-    tbody.innerHTML = '<tr><td colspan="7" class="text-center">Belum ada transaksi</td></tr>';
-    return;
-  }
-  tbody.innerHTML = data.map((p) => `
-    <tr>
-      <td>${p.id_pinjam}</td>
-      <td>${escapeHtml(p.nama)}</td>
-      <td>${escapeHtml(p.judul)}</td>
-      <td>${escapeHtml(p.tgl_pinjam)}</td>
-      <td>${escapeHtml(p.tgl_kembali ?? '-')}</td>
-      <td>${badgeStatus(p)}</td>
-      <td>
-        ${p.status === 'dipinjam'
-          ? `<button class="btn btn-sm btn-primary" data-kembali="${p.id_pinjam}">Kembalikan</button>`
-          : ''}
-        <button class="btn btn-sm btn-danger" data-hapus="${p.id_pinjam}">Hapus</button>
-      </td>
-    </tr>`).join('');
-}
-
-async function muatSemua() {
+// Menjalankan fungsi `kerja` di dalam satu transaksi basis data
+async function transaksi(res, next, kerja) {
+  let conn;
   try {
-    await Promise.all([muatPilihan(), muatPeminjaman()]);
+    conn = await pool.getConnection();
+    await conn.beginTransaction();
+    const hasil = await kerja(conn);
+    await conn.commit();
+    res.status(hasil.status || 200).json({ message: hasil.message });
   } catch (err) {
-    tampilPesan(err.message, 'danger');
-  }
-}
-
-// CREATE
-formPinjam.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const body = Object.fromEntries(new FormData(formPinjam));
-  try {
-    const r = await api('/api/peminjaman', { method: 'POST', body });
-    tampilPesan(r.message);
-    formPinjam.reset();
-    formPinjam.elements.tgl_pinjam.value = hariIni();
-    await muatSemua();
-  } catch (err) {
-    tampilPesan(err.message, 'danger');
-  }
-});
-
-// UPDATE (Kembalikan) dan DELETE (Hapus)
-tbody.addEventListener('click', async (e) => {
-  const { kembali, hapus } = e.target.dataset;
-  try {
-    if (kembali) {
-      const r = await api(`/api/peminjaman/${kembali}/kembali`, { method: 'PATCH' });
-      tampilPesan(r.message);
-    } else if (hapus && confirm('Hapus transaksi ini?')) {
-      const r = await api(`/api/peminjaman/${hapus}`, { method: 'DELETE' });
-      tampilPesan(r.message);
-    } else {
-      return;
+    if (conn) await conn.rollback();
+    if (err instanceof GagalProses) {
+      return res.status(err.status).json({ errors: [err.message] });
     }
-    await muatSemua();
+    if (err.code === 'ER_NO_REFERENCED_ROW_2') {
+      return res.status(422).json({ errors: ['Anggota atau buku tidak valid.'] });
+    }
+    next(err);
+  } finally {
+    if (conn) conn.release();
+  }
+}
+
+// READ: daftar transaksi dengan JOIN
+router.get('/', async (req, res, next) => {
+  try {
+    let sql = `
+      SELECT p.id_pinjam, a.nama, b.judul, p.tgl_pinjam, p.tgl_kembali, p.status,
+             CASE WHEN p.status = 'dipinjam'
+                  THEN GREATEST(DATEDIFF(CURDATE(), p.tgl_pinjam) - 7, 0)
+                  ELSE 0 END AS hari_terlambat
+      FROM peminjaman p
+      INNER JOIN anggota a ON a.id_anggota = p.id_anggota
+      INNER JOIN buku b ON b.id_buku = p.id_buku`;
+    const params = [];
+    if (['dipinjam', 'kembali'].includes(req.query.status)) {
+      sql += ' WHERE p.status = ?';
+      params.push(req.query.status);
+    }
+    sql += ' ORDER BY p.tgl_pinjam DESC, p.id_pinjam DESC';
+    const [rows] = await pool.execute(sql, params);
+    res.json(rows);
   } catch (err) {
-    tampilPesan(err.message, 'danger');
+    next(err);
   }
 });
 
-filter.addEventListener('change', () => {
-  muatPeminjaman().catch((err) => tampilPesan(err.message, 'danger'));
+// CREATE: catat peminjaman
+router.post('/', (req, res, next) => {
+  const { id_anggota, id_buku, tgl_pinjam } = req.body || {};
+  if (!id_anggota || !id_buku || !/^\d{4}-\d{2}-\d{2}$/.test(tgl_pinjam || '')) {
+    return res.status(422).json({
+      errors: ['Anggota, buku, dan tanggal pinjam wajib diisi dengan benar.']
+    });
+  }
+  transaksi(res, next, async (conn) => {
+    const [rows] = await conn.execute(
+      'SELECT stok FROM buku WHERE id_buku = ? FOR UPDATE', [id_buku]);
+    if (!rows.length || rows[0].stok < 1) {
+      throw new GagalProses('Stok buku habis atau buku tidak ditemukan.');
+    }
+    await conn.execute(
+      "INSERT INTO peminjaman (id_anggota, id_buku, tgl_pinjam, status) VALUES (?, ?, ?, 'dipinjam')",
+      [id_anggota, id_buku, tgl_pinjam]);
+    await conn.execute('UPDATE buku SET stok = stok - 1 WHERE id_buku = ?', [id_buku]);
+    return { status: 201, message: 'Peminjaman berhasil dicatat.' };
+  });
 });
 
-formPinjam.elements.tgl_pinjam.value = hariIni();
-muatSemua();
+// UPDATE: proses pengembalian
+router.patch('/:id/kembali', (req, res, next) => {
+  transaksi(res, next, async (conn) => {
+    const [rows] = await conn.execute(
+      'SELECT id_buku, status FROM peminjaman WHERE id_pinjam = ? FOR UPDATE', [req.params.id]);
+    if (!rows.length || rows[0].status !== 'dipinjam') {
+      throw new GagalProses('Transaksi tidak ditemukan atau sudah dikembalikan.');
+    }
+    await conn.execute(
+      "UPDATE peminjaman SET status = 'kembali', tgl_kembali = CURDATE() WHERE id_pinjam = ?",
+      [req.params.id]);
+    await conn.execute('UPDATE buku SET stok = stok + 1 WHERE id_buku = ?', [rows[0].id_buku]);
+    return { message: 'Buku berhasil dikembalikan.' };
+  });
+});
+
+// DELETE: hapus transaksi
+router.delete('/:id', (req, res, next) => {
+  transaksi(res, next, async (conn) => {
+    const [rows] = await conn.execute(
+      'SELECT id_buku, status FROM peminjaman WHERE id_pinjam = ? FOR UPDATE', [req.params.id]);
+    if (!rows.length) throw new GagalProses('Transaksi tidak ditemukan.', 404);
+    if (rows[0].status === 'dipinjam') {
+      await conn.execute('UPDATE buku SET stok = stok + 1 WHERE id_buku = ?', [rows[0].id_buku]);
+    }
+    await conn.execute('DELETE FROM peminjaman WHERE id_pinjam = ?', [req.params.id]);
+    return { message: 'Transaksi berhasil dihapus.' };
+  });
+});
+
+module.exports = router;
