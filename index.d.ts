@@ -1,2 +1,3 @@
-declare function isPromise<T, S>(obj: PromiseLike<T> | S): obj is PromiseLike<T>;
-export default isPromise;
+import { Long } from "./types.js";
+export = Long;
+export as namespace Long;
