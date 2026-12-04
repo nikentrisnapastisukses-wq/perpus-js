@@ -1,8 +1,29 @@
 'use strict';
 
+const ClientHandshake = require('./client_handshake.js');
+const ServerHandshake = require('./server_handshake.js');
+const Query = require('./query.js');
+const Prepare = require('./prepare.js');
+const CloseStatement = require('./close_statement.js');
+const Execute = require('./execute.js');
+const Ping = require('./ping.js');
+const RegisterSlave = require('./register_slave.js');
+const BinlogDump = require('./binlog_dump.js');
+const ChangeUser = require('./change_user.js');
+const ResetConnection = require('./reset_connection.js');
+const Quit = require('./quit.js');
+
 module.exports = {
-  caching_sha2_password: require('./caching_sha2_password'),
-  mysql_clear_password: require('./mysql_clear_password'),
-  mysql_native_password: require('./mysql_native_password'),
-  sha256_password: require('./sha256_password'),
+  ClientHandshake,
+  ServerHandshake,
+  Query,
+  Prepare,
+  CloseStatement,
+  Execute,
+  Ping,
+  RegisterSlave,
+  BinlogDump,
+  ChangeUser,
+  ResetConnection,
+  Quit,
 };
